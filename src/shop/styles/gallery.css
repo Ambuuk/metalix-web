@@ -1,0 +1,89 @@
+/* ============================================================
+   METALIX — the 3D hall (site home). Sits on top of shop.css and
+   uses its tokens, header, buttons and tags.
+   ============================================================ */
+
+.hall { position: fixed; inset: 0; min-height: 0; overflow: hidden; }
+
+.hall-stage {
+  position: absolute; inset: 0;
+  touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab;
+}
+.hall-stage.over { cursor: pointer; }
+.hall-stage.drag { cursor: grabbing; }
+.hall-stage canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.9s ease-out; }
+.hall.ready .hall-stage canvas { opacity: 1; }
+
+/* a soft shade instead of a bar, so the menu stays readable over the prints */
+.hall .shop-header { border: 0; background: linear-gradient(rgba(8,8,10,0.72), transparent); }
+
+/* ---------------- CAPTION + CONTROLS ---------------- */
+.hall-ui {
+  position: absolute; inset: auto 0 0; z-index: 10; pointer-events: none;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 24px;
+  padding: 96px var(--head-pad) 32px; /* same edges as the header */
+  background: linear-gradient(transparent, rgba(9,9,11,0.72));
+}
+.hall-ui :is(a, button) { pointer-events: auto; }
+
+.hall-caption { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; min-width: 0; }
+.shop .hall-caption h1 {
+  font-size: clamp(44px, 6.4vw, 96px); line-height: 0.96;
+}
+.shop .hall-caption h1.chrome {
+  font-size: clamp(32px, 3.4vw, 52px); max-width: 9em;
+  padding-block: 0.12em; margin-block: -0.12em; /* the metal gradient stops at the box: make room for Й, Ц */
+}
+.hall-caption p { max-width: 420px; color: var(--silver-mut); }
+.hall-caption .shop-actions { padding-top: 8px; }
+
+.hall-tools { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 16px; }
+.hall-hint { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; color: var(--silver-mut); }
+.hall-controls { display: flex; align-items: center; gap: 12px; }
+.hall-steps { display: flex; gap: 8px; }
+.shop .hall-steps button {
+  width: 50px; height: 50px; display: grid; place-items: center;
+  border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: rgba(9,9,11,0.78); color: var(--silver-hi);
+}
+.shop .hall-steps button:hover { background: var(--ink-3); border-color: var(--steel-dim); }
+.hall.failed :is(.hall-steps, .hall-hint) { display: none; }
+
+/* follows the cursor over a close-up print; moved with `translate` by hall.js */
+.hall-pill {
+  position: absolute; left: 0; top: 0; z-index: 11; transform: translate(-50%, -50%);
+  pointer-events: none; white-space: nowrap; opacity: 0; transition: opacity 0.12s;
+}
+.hall-pill.on { opacity: 1; }
+
+/* ---------------- SMALL SCREENS ---------------- */
+@media (orientation: landscape) and (max-height: 500px) { .hall .shop-header { padding-block: 6px; } }
+@media (max-width: 819px), (orientation: landscape) and (max-height: 500px) {
+  .hall-hint { display: none; }
+}
+@media (max-width: 819px) and (orientation: portrait) {
+  .hall-ui { flex-direction: column; align-items: stretch; gap: 24px; padding-bottom: 24px; }
+  .hall-tools { align-items: stretch; }
+  .hall-controls { justify-content: space-between; }
+}
+@media (max-width: 400px) {
+  .shop .hall-steps button { width: 44px; height: 50px; }
+  .hall-controls, .hall-steps { gap: 6px; }
+  .hall .segmented a { padding: 0 8px; letter-spacing: 0; }
+}
+@media (orientation: portrait) and (max-height: 640px) { /* leave room for the print and its wall label */
+  .hall-ui { gap: 14px; padding-bottom: 14px; }
+  .hall-caption { gap: 8px; }
+  .hall-caption .shop-pill { display: none; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .hall-ui { padding-bottom: 16px; }
+  .hall-caption { gap: 8px; }
+  .shop .hall-caption h1 { font-size: 40px; }
+  .shop .hall-caption h1.chrome { font-size: 28px; max-width: none; }
+  .hall-caption .shop-pill { display: none; }
+  .hall .shop-btn { height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hall-stage canvas, .cart { transition: none; }
+}

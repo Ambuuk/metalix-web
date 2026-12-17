@@ -13,7 +13,7 @@ import Footer from './components/Footer';
 import './styles/styles.css';
 import './styles/components.css';
 
-export default function App() {
+export default function App({ header = <Nav /> }) {
   const [selectedPiece, setSelectedPiece] = useState(null);
 
   useEffect(() => {
@@ -62,7 +62,7 @@ export default function App() {
 
   return (
     <>
-      <Nav />
+      {header}
       <Hero />
       <Marquee />
       <Gallery onOpen={setSelectedPiece} />

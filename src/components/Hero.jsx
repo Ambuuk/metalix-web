@@ -1,4 +1,5 @@
 import { ArrowIcon } from '../icons';
+import { ROUTES } from '../shop/data/content';
 import heroImage from '../assets/hero-image.png';
 
 export default function Hero() {
@@ -19,6 +20,7 @@ export default function Hero() {
           </p>
           <div className="hero-actions">
             <a className="btn btn-primary" href="#gallery">Зургийн цомог харах <ArrowIcon /></a>
+            <a className="btn btn-ghost" href={ROUTES.home}>Дэлгүүр үзэх <ArrowIcon /></a>
             <a className="btn btn-ghost" href="#pricing">Үнэ харах</a>
           </div>
           <div className="hero-stats">
