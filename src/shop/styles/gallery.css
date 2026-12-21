@@ -47,7 +47,7 @@
   background: rgba(9,9,11,0.78); color: var(--silver-hi);
 }
 .shop .hall-steps button:hover { background: var(--ink-3); border-color: var(--steel-dim); }
-.hall.failed :is(.hall-steps, .hall-hint) { display: none; }
+.hall:is(.failed, .empty) :is(.hall-steps, .hall-hint) { display: none; }
 
 /* follows the cursor over a close-up print; moved with `translate` by hall.js */
 .hall-pill {
@@ -87,3 +87,10 @@
 @media (prefers-reduced-motion: reduce) {
   .hall-stage canvas, .cart { transition: none; }
 }
+
+/* Stands in for a print of the canvas during the zoom to and from its page (Gallery.jsx, transitions.ts). */
+.hall-zoom-stand {
+  position: fixed; object-fit: cover; pointer-events: none; /* above the canvas, under the header and captions */
+  transition: opacity 0.6s ease-out;
+}
+.hall-zoom-stand.gone { opacity: 0; }

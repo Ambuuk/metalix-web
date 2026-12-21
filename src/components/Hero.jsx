@@ -19,8 +19,7 @@ export default function Hero() {
             Хамгийн сүүлийн үеийн технологийг ашиглан чанарын өндөр түвшинд хамгийн сайн металл дээр хэвлэх үйлчилгээ.
           </p>
           <div className="hero-actions">
-            <a className="btn btn-primary" href="#gallery">Зургийн цомог харах <ArrowIcon /></a>
-            <a className="btn btn-ghost" href={ROUTES.home}>Дэлгүүр үзэх <ArrowIcon /></a>
+            <a className="btn btn-primary" href={ROUTES.category}>Дэлгүүр үзэх <ArrowIcon /></a>
             <a className="btn btn-ghost" href="#pricing">Үнэ харах</a>
           </div>
           <div className="hero-stats">
@@ -47,7 +46,7 @@ export default function Hero() {
             <span className="corner br"></span>
             <img className="plate-img" src={heroImage} alt="Металл хэвлэл жишээ" />
             <div className="plate-tag">
-              <span className="dot">&#9670;</span> МЕТАЛЛ &middot; 1.15ММ ЗУЗААН &middot; ФОТО ГАДАРГУУ
+              <span className="dot">&#9670;</span> МЕТАЛЛ &middot; 0.7–1.15СМ ЗУЗААН &middot; ФОТО ГАДАРГУУ
             </div>
           </div>
           <div className="hero-reflection"></div>

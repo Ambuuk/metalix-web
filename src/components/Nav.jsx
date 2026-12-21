@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { ArrowIcon } from '../icons';
+import { SOCIAL } from '../shop/data/content';
 import logo from '../assets/logo-no-bg.png';
 
 export default function Nav() {
@@ -22,12 +23,11 @@ export default function Nav() {
           <img src={logo} alt="Metalix" className="brand-logo" /> Металикс
         </a>
         <div className="nav-links">
-          <a href="#gallery">Зургийн цомог</a>
           <a href="#why">Яагаад металл гэж</a>
           <a href="#pricing">Үнэ</a>
         </div>
         <div className="nav-cta">
-          <a className="btn btn-ghost" href="https://www.facebook.com/profile.php?id=61587875326590">Мэдээлэл авах <ArrowIcon /></a>
+          <a className="btn btn-ghost" href={SOCIAL.facebook}>Мэдээлэл авах <ArrowIcon /></a>
           <button
             className={'hamburger' + (menuOpen ? ' open' : '')}
             aria-label="Toggle menu"
@@ -39,10 +39,9 @@ export default function Nav() {
       </nav>
       {menuOpen && (
         <div className="mobile-menu">
-          <a href="#gallery" onClick={closeMenu}>Зургийн цомог</a>
           <a href="#why" onClick={closeMenu}>Яагаад металл гэж</a>
           <a href="#pricing" onClick={closeMenu}>Үнэ</a>
-          <a className="btn btn-ghost mobile-menu-cta" href="https://www.facebook.com/profile.php?id=61587875326590" onClick={closeMenu}>Мэдээлэл авах <ArrowIcon /></a>
+          <a className="btn btn-ghost mobile-menu-cta" href={SOCIAL.facebook} onClick={closeMenu}>Мэдээлэл авах <ArrowIcon /></a>
         </div>
       )}
     </>

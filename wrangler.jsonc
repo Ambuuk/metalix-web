@@ -1,0 +1,14 @@
+{
+  // The site as a static Cloudflare Worker (not Pages). Its domains, metalix.mn and www.metalix.mn, are attached in the
+  // Cloudflare dashboard; with no "routes" here, a deploy leaves them as they are.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "metalix-web",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": {
+    "directory": "./dist",
+    // React Router handles the address: unknown paths get index.html.
+    "not_found_handling": "single-page-application"
+  }
+}

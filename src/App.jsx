@@ -1,9 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import Nav from './components/Nav';
 import Hero from './components/Hero';
 import Marquee from './components/Marquee';
-import Gallery from './components/Gallery';
-import Lightbox from './components/Lightbox';
 import WhyMetal from './components/WhyMetal';
 import Process from './components/Process';
 import Pricing from './components/Pricing';
@@ -14,8 +12,6 @@ import './styles/styles.css';
 import './styles/components.css';
 
 export default function App({ header = <Nav /> }) {
-  const [selectedPiece, setSelectedPiece] = useState(null);
-
   useEffect(() => {
     const els = [...document.querySelectorAll('.reveal')];
 
@@ -65,13 +61,11 @@ export default function App({ header = <Nav /> }) {
       {header}
       <Hero />
       <Marquee />
-      <Gallery onOpen={setSelectedPiece} />
       <WhyMetal />
       {/* <Process /> */}
       <Pricing />
       {/* <CTA /> */}
       <Footer />
-      <Lightbox piece={selectedPiece} onClose={() => setSelectedPiece(null)} />
       <div className="grain"></div>
       <div className="vignette"></div>
     </>

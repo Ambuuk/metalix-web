@@ -19,7 +19,7 @@ export default function NotFound() {
           <Link className="shop-btn shop-btn-outline" to={ROUTES.main}>Нүүр хуудас</Link>
         </div>
       </main>
-      <ShopFooter compact />
+      <ShopFooter />
     </div>
   );
 }

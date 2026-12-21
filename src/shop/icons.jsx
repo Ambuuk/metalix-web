@@ -1,4 +1,4 @@
-import { ArrowIcon, CheckIcon } from '../icons';
+import { ArrowIcon } from '../icons';
 
 const base = {
   'aria-hidden': true,
@@ -9,11 +9,10 @@ const base = {
   strokeLinejoin: 'round',
 };
 
-// Shared site icons, at the size and weight the shop uses.
+// Shared site icon, at the size and weight the shop uses.
 const shared = { 'aria-hidden': true, width: 16, height: 16, strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' };
 
 export const ShopArrowIcon = (props) => <ArrowIcon {...shared} {...props} />;
-export const ShopCheckIcon = (props) => <CheckIcon {...shared} {...props} />;
 
 export const ChevronDownIcon = (props) => (
   <svg {...base} width="14" height="14" strokeWidth="2" {...props}><path d="m6 9 6 6 6-6"/></svg>
@@ -25,10 +24,6 @@ export const ChevronLeftIcon = (props) => (
 
 export const ChevronRightIcon = (props) => (
   <svg {...base} width="16" height="16" strokeWidth="2" {...props}><path d="m9 6 6 6-6 6"/></svg>
-);
-
-export const SearchIcon = (props) => (
-  <svg {...base} width="16" height="16" strokeWidth="2" {...props}><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
 );
 
 export const UserIcon = (props) => (

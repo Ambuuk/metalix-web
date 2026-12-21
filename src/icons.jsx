@@ -10,12 +10,6 @@ export const CheckIcon = (props) => (
   </svg>
 );
 
-export const ExpandIcon = (props) => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" {...props}>
-    <path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/>
-  </svg>
-);
-
 export const ShieldIcon = (props) => (
   <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.1" {...props}>
     <path d="M12 2l8 3v6c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V5z"/>
@@ -54,5 +48,19 @@ export const RulerIcon = (props) => (
   <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.1" {...props}>
     <rect x="2.5" y="7" width="19" height="10" rx="1"/>
     <path d="M7 7v4M11 7v3M15 7v4M19 7v3"/>
+  </svg>
+);
+
+export const FacebookIcon = (props) => (
+  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" {...props}>
+    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>
+  </svg>
+);
+
+export const InstagramIcon = (props) => (
+  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" {...props}>
+    <rect x="3" y="3" width="18" height="18" rx="5"/>
+    <circle cx="12" cy="12" r="4"/>
+    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>
   </svg>
 );

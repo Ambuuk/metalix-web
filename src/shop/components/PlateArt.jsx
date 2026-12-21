@@ -1,5 +1,5 @@
 // Monochrome landscape used as the sample print.
-export default function PlateArt({ sheen = false, ...props }) {
+export default function PlateArt(props) {
   return (
     <svg aria-hidden="true" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" {...props}>
       <defs>
@@ -12,11 +12,6 @@ export default function PlateArt({ sheen = false, ...props }) {
           <stop offset="0" stopColor="#52525B"/>
           <stop offset="1" stopColor="#27272A"/>
         </linearGradient>
-        <linearGradient id="plate-sheen" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0.3" stopColor="#FFFFFF" stopOpacity="0"/>
-          <stop offset="0.46" stopColor="#FFFFFF" stopOpacity="0.32"/>
-          <stop offset="0.6" stopColor="#FFFFFF" stopOpacity="0"/>
-        </linearGradient>
       </defs>
       <rect width="300" height="400" fill="url(#plate-sky)"/>
       <circle cx="205" cy="150" r="34" fill="#F4F4F5"/>
@@ -25,7 +20,6 @@ export default function PlateArt({ sheen = false, ...props }) {
       <path d="M214 176 L228 192 L218 190 L208 200 L204 188 Z" fill="#E4E4E7"/>
       <path d="M0 300 L60 262 L120 296 L190 252 L250 290 L300 270 L300 400 L0 400 Z" fill="#18181B"/>
       <path d="M0 350 L80 330 L170 352 L240 334 L300 346 L300 400 L0 400 Z" fill="#09090B"/>
-      {sheen && <rect width="300" height="400" fill="url(#plate-sheen)"/>}
     </svg>
   );
 }

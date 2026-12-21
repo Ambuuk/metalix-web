@@ -7,10 +7,10 @@ export default function Pricing() {
       <div className="gridlines"></div>
       <div className="wrap" style={{ position: 'relative', zIndex: 1 }}>
         <div className="sec-head center">
-          <div className="sec-index">04 &mdash; Үнийн мэдээлэл</div>
+          <div className="sec-index">02 &mdash; Үнийн мэдээлэл</div>
           <h2>Үнийн мэдээлэл</h2>
           <p className="sub">
-            Манай дээр хэвлэгдэж байгаа хэмжээ болон үнийн мэдээлэл. Бүх захиалгад ширээний тогтоогч аль эсвэл хананд өлгөх соронз дагалдана.
+            Манай дээр хэвлэгдэж байгаа хэмжээ болон үнийн мэдээлэл. А5, А4 хэмжээг ширээний тавиур эсвэл хананд тогтоох бэхэлгээтэй, А3, А2 хэмжээг хананд тогтоох бэхэлгээтэй захиална.
           </p>
         </div>
         <div className="price-grid">
@@ -30,7 +30,7 @@ export default function Pricing() {
                   <li key={i}><CheckIcon /><span>{f}</span></li>
                 ))}
               </ul>
-              <a className={'btn ' + 'btn-ghost'} href="https://www.facebook.com/profile.php?id=61587875326590">
+              <a className="btn btn-ghost" href={t.href} aria-label={`${t.tier}: захиалах`}>
                 {t.cta} <ArrowIcon />
               </a>
             </div>

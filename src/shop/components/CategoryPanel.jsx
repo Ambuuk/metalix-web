@@ -1,42 +1,52 @@
 import { useState } from 'react';
-import { CATEGORY_GROUPS, groupOf, inCategory } from '../data/categories';
-import { HALL_PRINTS } from '../data/hall';
+import { useCategories } from '../data/categories';
+import { usePrints } from '../data/products';
 import { ChevronDownIcon } from '../icons';
 
-const count = (k) => HALL_PRINTS.filter((p) => !k || inCategory(p, k)).length;
-
-// The list page's categories: one group open at a time. `value` is the chosen category's `k`, '' for all.
+// The list page's categories: one group open at a time. `value` is the chosen category's slug, '' for all.
 export default function CategoryPanel({ value, onChange }) {
-  const [open, setOpen] = useState(groupOf(value)?.k);
+  const { status, categories, groupOf, inCategory, retry } = useCategories();
+  const { prints } = usePrints();
+  // `undefined` until the visitor opens or closes a group: until then the chosen category's group is open.
+  const [toggled, setToggled] = useState();
+  const open = toggled ?? groupOf(value)?.slug;
 
-  const option = (k, label) => (
-    <button className={'cat-option' + (count(k) ? '' : ' none')} type="button" key={k} aria-pressed={value === k} onClick={() => onChange(k)}>
-      {label}<span className="n">{count(k)}</span>
+  const count = (slug) => prints.filter((p) => !slug || inCategory(p, slug)).length;
+  const option = (slug, label) => (
+    <button className={'cat-option' + (count(slug) ? '' : ' none')} type="button" key={slug} aria-pressed={value === slug} onClick={() => onChange(slug)}>
+      {label}<span className="n">{count(slug)}</span>
     </button>
   );
 
   return (
-    <div className="filter-group" role="group" aria-label="Ангилал">
+    <div className="filter-group" role="group" aria-label="Ангилал" aria-busy={status === 'loading'}>
       <span className="kicker">Ангилал</span>
       <div className="cat-list">
         {option('', 'Бүх зураг')}
-        {CATEGORY_GROUPS.map((g) => (g.items ? (
-          <div key={g.k}>
+        {status === 'loading' && <p className="cat-status">Ачаалж байна…</p>}
+        {status === 'error' && (
+          <div className="cat-status" role="alert">
+            <p>Ангиллыг ачаалж чадсангүй.</p>
+            <button className="clear-btn" type="button" onClick={retry}>Дахин оролдох</button>
+          </div>
+        )}
+        {categories.map((g) => (g.subCategories.length ? (
+          <div key={g.slug}>
             <button
               className={'cat-option' + (groupOf(value) === g ? ' has-choice' : '')}
               type="button"
-              aria-expanded={open === g.k}
-              aria-controls={`cat-${g.k}`}
-              onClick={() => setOpen(open === g.k ? '' : g.k)}
+              aria-expanded={open === g.slug}
+              aria-controls={`cat-${g.slug}`}
+              onClick={() => setToggled(open === g.slug ? '' : g.slug)}
             >
-              {g.label}<ChevronDownIcon />
+              {g.name}<ChevronDownIcon />
             </button>
-            <div className="cat-sub" id={`cat-${g.k}`} hidden={open !== g.k}>
-              {option(g.k, 'Бүгд')}
-              {g.items.map((c) => option(c.k, c.label))}
+            <div className="cat-sub" id={`cat-${g.slug}`} hidden={open !== g.slug}>
+              {option(g.slug, 'Бүгд')}
+              {g.subCategories.map((c) => option(c.slug, c.name))}
             </div>
           </div>
-        ) : option(g.k, g.label)))}
+        ) : option(g.slug, g.name)))}
       </div>
     </div>
   );

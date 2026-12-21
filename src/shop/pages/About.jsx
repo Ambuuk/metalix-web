@@ -4,7 +4,7 @@ import App from '../../App';
 import ShopHeader from '../components/ShopHeader';
 import { useTitle } from '../hooks';
 
-// The first home page (old-home/), content and styles untouched, under the shop's header.
+// The first home page (old-home/) under the shop's header.
 export default function About() {
   useTitle('Танилцуулга');
   const { hash } = useLocation();

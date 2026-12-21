@@ -475,9 +475,25 @@ export function createHall({ stage, pill, prints, startAt, onFocus, onOpen, onRe
   const patience = setTimeout(enter, 4000); // a slow picture doesn't hold the door
   Promise.all([art, labels]).then(enter);
 
+  const corner = new Vector3();
   return {
     step,
     stepBack,
+    /** Where the close-up print's picture is on screen (CSS px, viewport-relative), or null when none is in close-up. */
+    printRect() {
+      if (!focus) return null;
+      const { mesh } = focus;
+      const { w, h } = shapes[mesh.userData.i];
+      let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+      for (const [x, y] of [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]) {
+        corner.set(x, y, 0).applyMatrix4(mesh.matrixWorld).project(camera);
+        const px = ((corner.x + 1) / 2) * window.innerWidth;
+        const py = ((1 - corner.y) / 2) * window.innerHeight;
+        left = Math.min(left, px); right = Math.max(right, px);
+        top = Math.min(top, py); bottom = Math.max(bottom, py);
+      }
+      return { left, top, width: right - left, height: bottom - top };
+    },
     dispose() {
       stop.abort();
       clearTimeout(patience);

@@ -1,47 +1,98 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
-import PlateViewer from '../components/PlateViewer';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import ProductCard from '../components/ProductCard';
+import Showcase from '../components/Showcase';
 import ShopFooter from '../components/ShopFooter';
 import ShopHeader from '../components/ShopHeader';
-import { addToCart } from '../cart';
-import { findProduct, MOUNTS, OWN_PICTURE, PANELS, productUrl, ROUTES } from '../data/content';
-import { HALL_PRINTS } from '../data/hall';
-import { dimensions, findSize, money, SIZES } from '../data/sizes';
-import { noteInUrl, useSmoothScroll, useTitle } from '../hooks';
-import { ShieldOutlineIcon, TruckIcon, UploadIcon } from '../icons';
+import { useAuth } from '../../auth/context';
+import { checkImage } from '../../lib/image-check';
+import { addToCart, MAX_QTY } from '../cart';
+import AuthButtons from '../components/AuthButtons';
+import LoadStatus from '../components/LoadStatus';
+import { MOUNTS, ORDER_OWN, OWN_PICTURE, PAD_COPY, panelsFor, productUrl, ROUTES } from '../data/content';
+import { orderErrorMessage, uploadPhoto } from '../data/orders';
+import { usePrints } from '../data/products';
+import { dimensions, findSize, liesWide, money, SIZES } from '../data/sizes';
+import { noteInUrl, useReducedMotion, useSmoothScroll, useTitle } from '../hooks';
+import { ChevronLeftIcon, ShieldOutlineIcon, TruckIcon, UploadIcon } from '../icons';
+import { PRINT_ZOOM_NAME, setZoomDirection, supportsViewTransitions, useZoomingTo } from '../transitions';
 import NotFound from './NotFound';
 
-// A hall piece keeps its own shape on the 3D plate, so nothing of the picture is cut off.
-const optionsFor = (item) => SIZES.map((s) => {
-  const ratio = item.art ? Math.min(item.art.w, item.art.h) / Math.max(item.art.w, item.art.h) : s.short / s.long;
-  const sides = [s.plate * ratio, s.plate];
-  return { ...s, label: dimensions(s, item.wide), plate: item.wide ? sides.reverse() : sides };
+// The sizes with the real width and height in cm for the showcase. On metal a print keeps its own shape, so nothing
+// of the picture is cut off; a mouse pad is always 45 × 40, whatever the picture.
+const optionsFor = (item, wide) => SIZES.map((s) => {
+  const ratio = item.art && s.kind === 'plate' ? Math.min(item.art.w, item.art.h) / Math.max(item.art.w, item.art.h) : s.short / s.long;
+  const sides = [s.long * ratio, s.long];
+  return { ...s, label: dimensions(s, wide), cm: liesWide(s, wide) ? sides.reverse() : sides };
 });
 
+const photoFromUpload = (upload) => upload && { file: null, preview: upload.url, wide: upload.width > upload.height, upload };
+
+/** How long the plate takes to turn face-on before zooming out (the viewer's own 0.5 s ease, nearly done). */
+const TURN_FACE_ON_MS = 420;
+
 export default function Product() {
-  const item = findProduct(useParams().id);
-  return item ? <Print item={item} /> : <NotFound />;
+  const { id } = useParams();
+  const { status, prints, find, retry } = usePrints();
+  if (id === OWN_PICTURE.id) return <Print item={OWN_PICTURE} prints={prints} />;
+  const item = find(id);
+  if (item) return <Print item={item} prints={prints} />;
+  if (status === 'ready') return <NotFound />;
+  return <Waiting status={status} onRetry={retry} />;
 }
 
-function Print({ item }) {
+// Opened directly (not from the list or the hall): the prints are still on their way.
+function Waiting({ status, onRetry }) {
+  useTitle('Металл зураг');
+  return (
+    <div className="shop">
+      <ShopHeader active="Бэлэн зургууд" />
+      <main className="wrap shop-page">
+        <LoadStatus status={status} what="Зургийг" onRetry={onRetry} />
+      </main>
+      <ShopFooter />
+    </div>
+  );
+}
+
+function Print({ item, prints }) {
   useTitle(item.name);
   useSmoothScroll();
 
   const [query] = useSearchParams();
+  const location = useLocation();
   const viewer = useRef(null);
   const [sizeKey, setSizeKey] = useState((findSize(query.get('size')) ?? findSize(item.size)).k);
-  const [image, setImage] = useState(null);
+  // The customer's own photo: the file, its on-screen preview, and once uploaded, the server's record.
+  // An AI picture arrives here already uploaded (router state from AiPicture.tsx's "print it" link).
+  const [photo, setPhoto] = useState(() => (item === OWN_PICTURE ? photoFromUpload(location.state?.upload) : null));
+  const [photoError, setPhotoError] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [askSignIn, setAskSignIn] = useState(false);
   const [qty, setQty] = useState(1);
-  const [mount, setMount] = useState(MOUNTS[0]);
+  const [mount, setMount] = useState(MOUNTS[0].k);
   const [added, setAdded] = useState(false);
   const [panel, setPanel] = useState('spec');
+  const [leaving, setLeaving] = useState(false);
 
-  const options = optionsFor(item);
+  const auth = useAuth();
+  const navigate = useNavigate();
+  const reduced = useReducedMotion();
+  // While zooming in from a card or back out to it, the plate is held face-on and carries the shared name.
+  const zooming = useZoomingTo(productUrl({ id: item.id }));
+
+  // An own photo lies the way it was taken, as its order will say.
+  const options = optionsFor(item, photo ? photo.wide : item.wide);
   const size = options.find((s) => s.k === sizeKey);
-  const related = HALL_PRINTS.filter((p) => p !== item).slice(0, 4);
+  const isPad = size.kind === 'pad';
+  // The chosen mount where this size is sold with it, else the size's default (A3 and A2 only hang on a wall).
+  const lineMount = size.mounts.includes(mount) ? mount : size.mounts[0];
+  const panels = panelsFor(size);
+  const related = prints.filter((p) => p.id !== item.id).slice(0, 4);
 
-  const noPicture = item === OWN_PICTURE && !image;
+  const image = photo?.preview;
+  const ownPicture = item === OWN_PICTURE; // the only page where a photo is uploaded
+  const noPicture = ownPicture && !photo;
 
   const chooseSize = (k) => {
     setSizeKey(k);
@@ -51,95 +102,190 @@ function Print({ item }) {
   // Release the previous preview when it is replaced or the page unmounts.
   useEffect(() => () => { if (image) URL.revokeObjectURL(image); }, [image]);
 
-  const onFile = (e) => {
+  const onFile = async (e) => {
     const file = e.target.files[0];
-    if (!file?.type.startsWith('image/')) return;
-    setImage(URL.createObjectURL(file));
+    e.target.value = ''; // choosing the same file again still counts
+    if (!file) return;
+    let picture;
+    try {
+      picture = await checkImage(file);
+    } catch (err) {
+      setPhotoError(err.message);
+      return;
+    }
+    setPhotoError(null);
+    setAdded(false);
+    setPhoto({ file, preview: URL.createObjectURL(file), wide: picture.width > picture.height, upload: null });
     viewer.current.showFront();
   };
 
-  const add = () => {
-    addToCart({ id: item.id, name: item.name, size: size.k, mount, custom: !!image, qty });
+  // The exact reverse of arriving: the plate turns face-on, then zooms back into its card on the list.
+  const back = () => {
+    if (leaving) return;
+    const cameFromSite = location.key !== 'default'; // false when this page was opened directly
+    const go = () => {
+      setZoomDirection('out');
+      if (cameFromSite) navigate(-1); // React Router replays the zoom in reverse for history steps
+      else navigate(ROUTES.category, { viewTransition: !reduced });
+    };
+    if (reduced || !supportsViewTransitions()) return go();
+    setLeaving(true);
+    viewer.current.showFront();
+    setTimeout(go, TURN_FACE_ON_MS);
+  };
+
+  // A print goes straight into the cart. An own photo is uploaded first (that needs sign-in), once per chosen file.
+  const add = async (thenCheckout = false) => {
+    if (uploading || noPicture) return;
+    if (!photo) {
+      addToCart({ kind: 'print', id: item.id, name: item.name, size: size.k, mount: lineMount, qty });
+    } else {
+      if (auth.status === 'signed-out') return setAskSignIn(true);
+      if (auth.status !== 'signed-in') return setPhotoError('Нэвтрэлтийг шалгаж байна. Түр хүлээгээд дахин оролдоно уу.');
+      let upload = photo.upload;
+      if (!upload) {
+        setUploading(true);
+        setPhotoError(null);
+        try {
+          upload = await uploadPhoto(photo.file);
+        } catch (err) {
+          setPhotoError(orderErrorMessage(err));
+          return;
+        } finally {
+          setUploading(false);
+        }
+        setPhoto((p) => (p === photo ? { ...p, upload } : p));
+      }
+      addToCart({
+        kind: 'custom',
+        uploadId: upload.id,
+        image: { url: upload.url, w: upload.width, h: upload.height },
+        name: 'Өөрийн зураг',
+        size: size.k,
+        mount: lineMount,
+        qty,
+      });
+    }
     setAdded(true);
+    if (thenCheckout) navigate(ROUTES.checkout);
   };
 
   return (
     <div className="shop">
-      <ShopHeader active="Бэлэн зургууд" />
+      <ShopHeader active={ownPicture ? ORDER_OWN.label : 'Бэлэн зургууд'} />
 
       <main className="wrap shop-page">
-        <nav className="crumbs" aria-label="Замын мөр">
-          <Link to={ROUTES.home}>Дэлгүүр</Link><span aria-hidden="true">/</span>
-          <Link to={ROUTES.category}>Металл зураг</Link><span aria-hidden="true">/</span>
-          <span className="here">{item.name}</span>
-        </nav>
+        <div className="pdp-top">
+          <button className="back-btn" type="button" onClick={back} disabled={leaving}>
+            <ChevronLeftIcon /> Буцах
+          </button>
+          <nav className="crumbs" aria-label="Замын мөр">
+            <Link to={ROUTES.category}>Металл зураг</Link><span aria-hidden="true">/</span>
+            <span className="here">{item.name}</span>
+          </nav>
+        </div>
 
         <div className="pdp">
-          <PlateViewer ref={viewer} size={size} image={image ?? item.art?.src} />
+          <Showcase
+            ref={viewer}
+            size={size}
+            mount={lineMount}
+            image={image ?? item.art?.src}
+            flat={zooming}
+            transitionName={zooming ? PRINT_ZOOM_NAME : undefined}
+          />
 
           <div className="pdp-info">
             <div className="pdp-head">
-              <span className="kicker">Металл зураг · Хөнгөн цагаан хавтан</span>
+              <span className="kicker">{isPad ? PAD_COPY.kicker : 'Металл зураг · Хөнгөн цагаан хавтан'}</span>
               <h1>{item.name}</h1>
               <div className="pdp-price">
                 <span className="chrome">{money(size.price)}</span>
-                <span>{size.k} · {size.label}</span>
+                <span>{size.name} · {size.label}</span>
               </div>
-              <p>Таны зураг эсвэл манай цуглуулгын бүтээлийг сублимацийн аргаар металлд шингээнэ. Өнгө нь гадаргууд биш, бүрхүүлийн дотор байх тул зураасанд тэсвэртэй.</p>
+              {/* <p>
+                {isPad
+                  ? PAD_COPY.intro
+                  : 'Таны зураг эсвэл манай цуглуулгын бүтээлийг сублимацийн аргаар металлд шингээнэ. Өнгө нь гадаргууд биш, бүрхүүлийн дотор байх тул зураасанд тэсвэртэй.'}
+              </p> */}
             </div>
 
             <div className="pdp-field ruled" role="group" aria-label="Хэмжээ">
               <span className="pdp-label">Хэмжээ</span>
               <div className="size-opts">
                 {options.map((s) => (
-                  <button className="opt" type="button" key={s.k} aria-pressed={s.k === sizeKey} onClick={() => chooseSize(s.k)}>
-                    <span className="t">{s.k}</span>
+                  <button className={s.kind === 'pad' ? 'opt pad' : 'opt'} type="button" key={s.k} aria-pressed={s.k === sizeKey} onClick={() => chooseSize(s.k)}>
+                    <span className="t">{s.name}</span>
                     <span className="d">{s.label}</span>
                     <span className="p">{money(s.price)}</span>
                   </button>
                 ))}
               </div>
+              {isPad && <p className="size-note">{PAD_COPY.crop}</p>}
             </div>
 
-            <div className="pdp-field">
-              <label className="pdp-label" htmlFor="shop-mount">Бэхэлгээ</label>
-              <select className="field" id="shop-mount" value={mount} onChange={(e) => setMount(e.target.value)}>
-                {MOUNTS.map((m) => <option key={m}>{m}</option>)}
-              </select>
-            </div>
+            {!isPad && (
+              <div className="pdp-field" role="group" aria-label="Бэхэлгээ">
+                <span className="pdp-label">Бэхэлгээ</span>
+                <div className="mount-opts">
+                  {MOUNTS.map((m) => {
+                    const sold = size.mounts.includes(m.k);
+                    return (
+                      <button className="opt" type="button" key={m.k} disabled={!sold} aria-pressed={m.k === lineMount} onClick={() => setMount(m.k)}>
+                        <span className="t">{m.label}</span>
+                        {!sold && <span className="d">Зөвхөн {SIZES.filter((s) => s.mounts.includes(m.k)).map((s) => s.name).join(', ')} хэмжээнд</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
-            <div>
-              <input className="sr-only" id="shop-photo" type="file" accept="image/png, image/jpeg, image/webp" onChange={onFile} />
-              <label className="photo-drop" htmlFor="shop-photo">
-                <span className="ic"><UploadIcon /></span>
-                <span className="copy">
-                  <span className="t">Өөрийн зургаа оруулах</span>
-                  <span className="d">
-                    {image ? 'Зураг 3D харагдац дээр байршлаа — солих бол дахин сонгоно уу' : 'JPG · PNG — 3D харагдац дээр шууд харагдана'}
+            {ownPicture && (
+              <div>
+                <input className="sr-only" id="shop-photo" type="file" accept="image/png, image/jpeg, image/webp" onChange={onFile} />
+                <label className="photo-drop" htmlFor="shop-photo">
+                  <span className="ic"><UploadIcon /></span>
+                  <span className="copy">
+                    <span className="t">Өөрийн зургаа оруулах</span>
+                    <span className="d">
+                      {image ? 'Зураг 3D харагдац дээр байршлаа — солих бол дахин сонгоно уу' : 'JPG · PNG · WebP — 3D харагдац дээр шууд харагдана'}
+                    </span>
                   </span>
-                </span>
-              </label>
-            </div>
+                </label>
+                {photoError && <p className="account-error pdp-photo-error" role="alert">{photoError}</p>}
+              </div>
+            )}
+
+            {askSignIn && auth.status === 'signed-out' && (
+              <div className="pdp-signin" role="group" aria-label="Нэвтрэх">
+                <p>Өөрийн зургаа хэвлүүлэхийн тулд нэвтэрнэ үү. Зураг тань захиалгатай тань холбогдож хадгалагдана.</p>
+                <AuthButtons pending={auth.pending} onSelect={(id) => void auth.signIn(id)} />
+                {auth.error && <p className="account-error" role="alert">{auth.error}</p>}
+              </div>
+            )}
 
             <div className="buy">
               <div className="qty" role="group" aria-label="Тоо ширхэг">
                 <button type="button" aria-label="Хасах" onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
                 <span aria-live="polite">{qty}</span>
-                <button type="button" aria-label="Нэмэх" onClick={() => setQty(qty + 1)}>+</button>
+                <button type="button" aria-label="Нэмэх" onClick={() => setQty(Math.min(MAX_QTY, qty + 1))}>+</button>
               </div>
-              <button className="shop-btn shop-btn-primary lifted add" type="button" disabled={noPicture} onClick={add}>
-                {noPicture ? 'Зургаа оруулна уу' : added ? 'Сагсанд нэмэгдлээ ✓' : 'Сагсанд нэмэх'}
+              <button className="shop-btn shop-btn-primary lifted add" type="button" disabled={noPicture || uploading} onClick={() => add()}>
+                {noPicture ? 'Зургаа оруулна уу' : uploading ? 'Зураг илгээж байна…' : added ? 'Сагсанд нэмэгдлээ ✓' : 'Сагсанд нэмэх'}
               </button>
-              <button className="shop-btn shop-btn-outline now" type="button" disabled={noPicture}>Шууд захиалах</button>
+              <button className="shop-btn shop-btn-outline now" type="button" disabled={noPicture || uploading} onClick={() => add(true)}>
+                Шууд захиалах
+              </button>
             </div>
 
             <div className="pdp-notes">
-              <span><TruckIcon /> Хүргэлт [ХУГАЦАА]</span>
-              <span><ShieldOutlineIcon /> Хэвлэхээс өмнө харагдац батлана</span>
+              <span><TruckIcon /> Хүргэлт 1-2 өдөр</span>
+              <span><ShieldOutlineIcon /> Зөөлөвчтэй уутанд хийж, аюулгүй хүргэнэ</span>
             </div>
 
             <div className="panels">
-              {PANELS.map((p) => {
+              {panels.map((p) => {
                 const open = panel === p.k;
                 return (
                   <div className="panel" key={p.k}>
@@ -161,13 +307,13 @@ function Print({ item }) {
           </div>
           <div className="product-grid">
             {related.map((p) => (
-              <ProductCard key={p.id} item={p} />
+              <ProductCard key={p.id} item={p} zoom={false} />
             ))}
           </div>
         </section>
       </main>
 
-      <ShopFooter compact />
+      <ShopFooter />
     </div>
   );
 }
