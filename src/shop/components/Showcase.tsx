@@ -14,7 +14,7 @@ const VIEWS: { k: ViewKey; label: string; icon: string }[] = [
 
 const FILL = 74; // % of the stage a face-on piece fills: FRONT_FILL in gallery/showcase.ts
 /** Metal is drawn at half its real thickness: true to scale it looked too thick on screen (the owner's choice). */
-const PLATE_THINNING = 0.2;
+const PLATE_THINNING = 0.3;
 const STAGE_RATIO = 4 / 5; // the stage's shape (`.viewer-stage` in shop.css)
 
 interface Size {
