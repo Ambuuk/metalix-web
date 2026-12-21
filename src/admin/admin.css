@@ -170,5 +170,7 @@
 .shop .adm-status-row .field { min-width: 220px; }
 .adm-saved { font-size: 13px; color: #86efac; }
 .adm-o-lines .co-thumb { flex-basis: 96px; height: 120px; }
+.adm-o-lines .co-thumb.wide { flex-basis: 120px; height: 86px; }
+.adm-o-lines .adm-turned { color: var(--silver-hi); font-weight: 600; }
 .shop .adm-o-lines .adm-link { align-self: flex-start; margin-top: 6px; font-size: 13px; }
 .adm-head-badges { display: flex; gap: 8px; }

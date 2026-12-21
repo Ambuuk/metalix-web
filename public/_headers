@@ -1,0 +1,17 @@
+# Sent with every page (Cloudflare reads this file; it isn't served itself).
+# - frame-ancestors / X-Frame-Options: no other site can show ours in a frame and trick an admin into clicking.
+# - HSTS: after the first visit, browsers only use https.
+# No Cross-Origin-Opener-Policy: it would break the Google/Apple sign-in popup.
+/*
+  Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000
+
+# Search engines: keep these out of results.
+/admin*
+  X-Robots-Tag: noindex
+/orders/*
+  X-Robots-Tag: noindex

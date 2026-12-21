@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/context';
 import AuthButtons from '../components/AuthButtons';
 import MyAiImages from '../components/MyAiImages';
 import MyOrders from '../components/MyOrders';
+import MyPhotos from '../components/MyPhotos';
 import ShopFooter from '../components/ShopFooter';
 import ShopHeader from '../components/ShopHeader';
 import { useTitle } from '../hooks';
@@ -78,7 +79,7 @@ export default function Account() {
           </section>
         )}
 
-        {auth.status === 'signed-in' && <><MyOrders /><MyAiImages /></>}
+        {auth.status === 'signed-in' && <><MyOrders /><MyPhotos /><MyAiImages /></>}
       </main>
       <ShopFooter />
     </div>

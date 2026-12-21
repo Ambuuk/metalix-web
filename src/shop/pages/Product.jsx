@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import ProductCard from '../components/ProductCard';
+import CropPicker from '../components/CropPicker';
 import Showcase from '../components/Showcase';
 import ShopFooter from '../components/ShopFooter';
 import ShopHeader from '../components/ShopHeader';
@@ -9,7 +10,7 @@ import { checkImage } from '../../lib/image-check';
 import { addToCart, MAX_QTY } from '../cart';
 import AuthButtons from '../components/AuthButtons';
 import LoadStatus from '../components/LoadStatus';
-import { MOUNTS, ORDER_OWN, OWN_PICTURE, PAD_COPY, panelsFor, productUrl, ROUTES } from '../data/content';
+import { MOUNTS, ORDER_OWN, OWN_PICTURE, PAD_COPY, panelsFor, productUrl, ROUTES, SHAPES } from '../data/content';
 import { orderErrorMessage, uploadPhoto } from '../data/orders';
 import { usePrints } from '../data/products';
 import { dimensions, findSize, liesWide, money, SIZES } from '../data/sizes';
@@ -19,14 +20,18 @@ import { PRINT_ZOOM_NAME, setZoomDirection, supportsViewTransitions, useZoomingT
 import NotFound from './NotFound';
 
 // The sizes with the real width and height in cm for the showcase. On metal a print keeps its own shape, so nothing
-// of the picture is cut off; a mouse pad is always 45 × 40, whatever the picture.
-const optionsFor = (item, wide) => SIZES.map((s) => {
-  const ratio = item.art && s.kind === 'plate' ? Math.min(item.art.w, item.art.h) / Math.max(item.art.w, item.art.h) : s.short / s.long;
+// of the picture is cut off, unless it is `turned` against the picture's own direction: then it is the size's plain
+// sheet and the picture is cropped to fill it. A mouse pad is always 45 × 40, whatever the picture.
+const optionsFor = (item, wide, turned) => SIZES.map((s) => {
+  const ratio = item.art && s.kind === 'plate' && !turned ? Math.min(item.art.w, item.art.h) / Math.max(item.art.w, item.art.h) : s.short / s.long;
   const sides = [s.long * ratio, s.long];
   return { ...s, label: dimensions(s, wide), cm: liesWide(s, wide) ? sides.reverse() : sides };
 });
 
-const photoFromUpload = (upload) => upload && { file: null, preview: upload.url, wide: upload.width > upload.height, upload };
+const photoFromUpload = (upload) => upload && { file: null, preview: upload.url, w: upload.width, h: upload.height, upload };
+
+/** Where a tall picture is cropped at first when it is printed wide: near the top, where faces usually are. */
+const HEADS = 20;
 
 /** How long the plate takes to turn face-on before zooming out (the viewer's own 0.5 s ease, nearly done). */
 const TURN_FACE_ON_MS = 420;
@@ -71,6 +76,8 @@ function Print({ item, prints }) {
   const [askSignIn, setAskSignIn] = useState(false);
   const [qty, setQty] = useState(1);
   const [mount, setMount] = useState(MOUNTS[0].k);
+  const [way, setWay] = useState(null); // 'tall' | 'wide' once chosen; null = the way the picture lies
+  const [cropAt, setCropAt] = useState(null); // the part a turned print keeps (0–100); null = not chosen yet
   const [added, setAdded] = useState(false);
   const [panel, setPanel] = useState('spec');
   const [leaving, setLeaving] = useState(false);
@@ -81,11 +88,17 @@ function Print({ item, prints }) {
   // While zooming in from a card or back out to it, the plate is held face-on and carries the shared name.
   const zooming = useZoomingTo(productUrl({ id: item.id }));
 
-  // An own photo lies the way it was taken, as its order will say.
-  const options = optionsFor(item, photo ? photo.wide : item.wide);
+  // A print lies the way its picture does until the customer turns it.
+  const picture = photo ?? item.art; // none on the own-photo page before a photo is chosen
+  const pictureWide = !!picture && picture.w > picture.h;
+  const wide = way ? way === 'wide' : pictureWide;
+  const turned = wide !== pictureWide;
+  const options = optionsFor(item, wide, turned);
   const size = options.find((s) => s.k === sizeKey);
   const isPad = size.kind === 'pad';
+  const orientation = isPad || wide ? 'wide' : 'tall';
   // The chosen mount where this size is sold with it, else the size's default (A3 and A2 only hang on a wall).
+  const crop = turned && !isPad && picture ? cropAt ?? (wide ? HEADS : 50) : undefined;
   const lineMount = size.mounts.includes(mount) ? mount : size.mounts[0];
   const panels = panelsFor(size);
   const related = prints.filter((p) => p.id !== item.id).slice(0, 4);
@@ -115,7 +128,9 @@ function Print({ item, prints }) {
     }
     setPhotoError(null);
     setAdded(false);
-    setPhoto({ file, preview: URL.createObjectURL(file), wide: picture.width > picture.height, upload: null });
+    setWay(null); // show the new photo whole first
+    setCropAt(null);
+    setPhoto({ file, preview: URL.createObjectURL(file), w: picture.width, h: picture.height, upload: null });
     viewer.current.showFront();
   };
 
@@ -138,7 +153,7 @@ function Print({ item, prints }) {
   const add = async (thenCheckout = false) => {
     if (uploading || noPicture) return;
     if (!photo) {
-      addToCart({ kind: 'print', id: item.id, name: item.name, size: size.k, mount: lineMount, qty });
+      addToCart({ kind: 'print', id: item.id, name: item.name, size: size.k, mount: lineMount, orientation, crop, qty });
     } else {
       if (auth.status === 'signed-out') return setAskSignIn(true);
       if (auth.status !== 'signed-in') return setPhotoError('Нэвтрэлтийг шалгаж байна. Түр хүлээгээд дахин оролдоно уу.');
@@ -163,6 +178,8 @@ function Print({ item, prints }) {
         name: 'Өөрийн зураг',
         size: size.k,
         mount: lineMount,
+        orientation,
+        crop,
         qty,
       });
     }
@@ -191,6 +208,7 @@ function Print({ item, prints }) {
             size={size}
             mount={lineMount}
             image={image ?? item.art?.src}
+            crop={crop}
             flat={zooming}
             transitionName={zooming ? PRINT_ZOOM_NAME : undefined}
           />
@@ -223,6 +241,37 @@ function Print({ item, prints }) {
               </div>
               {isPad && <p className="size-note">{PAD_COPY.crop}</p>}
             </div>
+
+            {!isPad && (
+              <div className="pdp-field" role="group" aria-label="Байрлал">
+                <span className="pdp-label">Байрлал</span>
+                <div className="way-opts">
+                  {SHAPES.map((s) => (
+                    <button className="opt" type="button" key={s.k} aria-pressed={s.k === orientation} onClick={() => { setWay(s.k); setAdded(false); }}>
+                      <span className={s.k === 'wide' ? 'plate wide' : 'plate'} aria-hidden="true"></span>
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+                {crop !== undefined && (
+                  <>
+                  <p className="size-note" role="status">
+                    {wide
+                      ? 'Зураг өөрөө босоо тул дээд, доод хэсэг нь тайрагдана.'
+                      : 'Зураг өөрөө хэвтээ тул хоёр хажуу тал нь тайрагдана.'} 3D харагдац дээр яг хэвлэгдэх хэсэг харагдаж байна.
+                  </p>
+                  <CropPicker
+                    image={image ?? item.art.src}
+                    w={picture.w}
+                    h={picture.h}
+                    ratio={size.cm[0] / size.cm[1]}
+                    value={crop}
+                    onChange={(v) => { setCropAt(v); setAdded(false); }}
+                  />
+                  </>
+                )}
+              </div>
+            )}
 
             {!isPad && (
               <div className="pdp-field" role="group" aria-label="Бэхэлгээ">

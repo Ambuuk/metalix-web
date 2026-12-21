@@ -11,7 +11,7 @@ import ShopHeader from '../components/ShopHeader';
 import { CONTACT, DELIVERY_FEE, mountLabel, orderUrl, productUrl, ROUTES } from '../data/content';
 import { listMyOrders, orderErrorMessage, placeOrder, type PlaceOrderInput } from '../data/orders';
 import { usePrints } from '../data/products';
-import { choiceText, hasMount, money, priceOf, sizeText } from '../data/sizes';
+import { choiceText, cropStyle, hasMount, money, priceOf, sizeText } from '../data/sizes';
 import { useTitle } from '../hooks';
 import { TrashIcon } from '../icons';
 
@@ -24,6 +24,8 @@ type CartLine = {
   name: string;
   size: string;
   mount: string;
+  orientation?: 'tall' | 'wide';
+  crop?: number;
   qty: number;
 };
 type DeliveryType = 'delivery' | 'pickup';
@@ -132,7 +134,7 @@ export default function Checkout() {
     if (blocked) return setSubmitError('Худалдаанаас гарсан зургийг сагснаас хасна уу.');
 
     const items = lines.map((l) => {
-      const base = { size: l.size, mount: l.mount, quantity: l.qty };
+      const base = { size: l.size, mount: l.mount, orientation: l.orientation, crop: l.crop, quantity: l.qty };
       return l.kind === 'custom'
         ? { kind: 'custom' as const, uploadId: l.uploadId!, ...base }
         : { kind: 'print' as const, slug: l.id!, ...base };
@@ -207,9 +209,9 @@ export default function Checkout() {
               <section className="co-section" aria-labelledby="co-items">
                 <h2 id="co-items" className="co-title"><span>1</span> Таны сонгосон бүтээгдэхүүн</h2>
                 <ul className="co-lines">
-                  {view.map(({ line: l, thumb, wide, unavailable, amount }) => (
+                  {view.map(({ line: l, thumb, crop, wide, unavailable, amount }) => (
                     <li key={l.key} className={unavailable ? 'gone' : undefined}>
-                      <span className="co-thumb brushed">{thumb && <img src={thumb} alt="" />}</span>
+                      <span className={'co-thumb brushed' + (wide ? ' wide' : '')}>{thumb && <img src={thumb} alt="" style={cropStyle(crop)} />}</span>
                       <div className="co-line-copy">
                         {l.kind === 'print' && !unavailable
                           ? <Link className="t" to={productUrl({ id: l.id!, size: l.size })}>{l.name}</Link>

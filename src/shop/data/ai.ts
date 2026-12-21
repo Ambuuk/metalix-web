@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { api, ApiError } from '../../lib/api';
 import { createRemoteStore } from '../../lib/remote-store';
+import { CONTACT } from './content';
 import { orderErrorMessage, paymentSchema, uploadSchema, type Upload } from './orders';
 
 /**
@@ -58,13 +59,15 @@ export const getAiImage = async (id: string) =>
 
 /** Running and finished images, newest first, and whether a paid invoice is waiting. */
 export const listMyAiImages = () =>
-  api('/api/ai/images?limit=50', { schema: z.object({ images: z.array(aiImageSchema), credit: z.boolean() }) });
+  api('/api/ai/images?limit=200', { schema: z.object({ images: z.array(aiImageSchema), credit: z.boolean() }) });
 
 const MESSAGES: Record<string, string> = {
   ai_unavailable: 'AI үйлчилгээ түр ажиллахгүй байна. Түр хүлээгээд дахин оролдоно уу.',
   payment_required: 'Эхлээд зургийн төлбөрөө төлнө үү.',
   invoice_used: 'Энэ төлбөрийг аль хэдийн ашигласан байна.',
   too_many_attempts: 'Өнөөдөр хэт олон удаа оролдсон байна. Таны төлбөр хэвээр байгаа, маргааш дахин оролдоно уу.',
+  invoice_exhausted: `Энэ төлбөрөөр хэт олон удаа оролдсон байна. Бидэнтэй холбогдоно уу: ${CONTACT.email}`,
+  ai_daily_limit: 'AI зургийн өнөөдрийн хязгаар дүүрсэн байна. Маргааш дахин оролдоно уу.',
   photos_too_large: 'Зургууд нийлээд хэт том байна. Арай жижиг зураг сонгоно уу.',
   upload_not_found: 'Таны оруулсан зураг олдсонгүй. Дахин оруулна уу.',
 };

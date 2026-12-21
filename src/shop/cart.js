@@ -2,9 +2,11 @@ import { useSyncExternalStore } from 'react';
 
 // The cart lives in localStorage, so every page of the site shows the same one.
 // A line is a print from the shop or the customer's own (already uploaded) photo:
-//   { key, kind: 'print', id, name, size, mount, qty }               id = the print's slug
-//   { key, kind: 'custom', uploadId, image: { url, w, h }, name, size, mount, qty }
-// `size` is a SIZES key, `mount` a MOUNTS key ('none' for a mouse pad). Prices are not stored: they come from sizes.js when shown,
+//   { key, kind: 'print', id, name, size, mount, orientation, qty }  id = the print's slug
+//   { key, kind: 'custom', uploadId, image: { url, w, h }, name, size, mount, orientation, qty }
+// `size` is a SIZES key, `mount` a MOUNTS key ('none' for a mouse pad), `orientation`
+// 'tall' or 'wide' (missing on lines saved before it could be chosen: the picture's own). A print turned against its
+// picture's direction also has `crop`, the part it keeps (0–100, see CropPicker.tsx). Prices are not stored: they come from sizes.js when shown,
 // and the backend prices the order itself.
 const KEY = 'metalix-cart-4'; // raise the number whenever lines saved before could no longer be ordered
 const EMPTY = [];
@@ -48,9 +50,9 @@ export const useCart = () => useSyncExternalStore(subscribe, read);
 
 const clampQty = (n) => Math.min(MAX_QTY, Math.max(1, n));
 
-// The same picture in the same size and mount is one line with a higher quantity.
+// The same picture in the same size, mount, direction and crop is one line with a higher quantity.
 export function addToCart({ qty, ...item }) {
-  const key = [item.kind, item.kind === 'custom' ? item.uploadId : item.id, item.size, item.mount].join('|');
+  const key = [item.kind, item.kind === 'custom' ? item.uploadId : item.id, item.size, item.mount, item.orientation, item.crop].join('|');
   const cart = read();
   write(cart.some((l) => l.key === key)
     ? cart.map((l) => (l.key === key ? { ...l, qty: clampQty(l.qty + qty) } : l))
@@ -59,17 +61,21 @@ export function addToCart({ qty, ...item }) {
 
 export const setLineQty = (key, qty) => write(read().map((l) => (l.key === key ? { ...l, qty: clampQty(qty) } : l)));
 export const removeLine = (key) => write(read().filter((l) => l.key !== key));
+/** The customer deleted this photo of theirs: it can't be ordered any more. */
+export const removeUploadLines = (uploadId) => write(read().filter((l) => l.uploadId !== uploadId));
 export const clearCart = () => write(EMPTY);
 
 /**
- * What a line shows: its picture, whether it lies wide, and whether it left the shop (a print can be unpublished
+ * What a line shows: its picture (and the part of it that is kept), whether it lies wide, and whether it left the shop (a print can be unpublished
  * while it sits in a cart; that is only known once the prints have loaded).
- * @param {{ kind: string, id?: string, image?: { url: string, w: number, h: number } }} line
+ * @param {{ kind: string, orientation?: string, crop?: number, id?: string, image?: { url: string, w: number, h: number } }} line
  * @param {(id: string) => any} find  usePrints().find
  * @param {string} status  usePrints().status
  */
 export function lineView(line, find, status) {
-  if (line.kind === 'custom') return { thumb: line.image.url, wide: line.image.w > line.image.h, gone: false };
+  const lies = (own) => (line.orientation ? line.orientation === 'wide' : own);
+  const crop = line.crop ?? 50;
+  if (line.kind === 'custom') return { crop, thumb: line.image.url, wide: lies(line.image.w > line.image.h), gone: false };
   const print = find(line.id);
-  return { thumb: print?.art.src ?? null, wide: !!print?.wide, gone: status === 'ready' && !print };
+  return { crop, thumb: print?.art.src ?? null, wide: lies(!!print?.wide), gone: status === 'ready' && !print };
 }

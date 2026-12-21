@@ -28,6 +28,7 @@ The repo only partly matches the target stack. Do not migrate existing code unle
   `https://preview-metalix-web.ambuuk.workers.dev` without changing the live site; `npm run deploy` replaces the live site
   (ask the user first). Builds take their settings from `.env.production` (live backend), `npm run dev` from `.env.local`.
   `vercel.json` is a leftover.
+  `public/_headers` sets the security headers for every page (no framing, HSTS, nosniff); Cloudflare applies them.
 - The cart is client-side (`src/shop/cart.js`, localStorage `metalix-cart-4`; lines are `kind: 'print'` (slug) or
   `'custom'` (an uploaded photo's `uploadId` + image); `mount` is a `MOUNTS` key). Copy and fixed options are hard-coded
   in `src/data/content.js` and `src/shop/data/content.js` / `sizes.js` (sizes and prices; the backend has its own copy
@@ -113,7 +114,13 @@ its own product-page words (`PAD_COPY` in `content.js`). On metal a print keeps 
 Mounts (`MOUNTS` in `content.js`): `wall` "Хананд тогтоох бэхэлгээ" and `stand` "Ширээний тавиур" (a wooden stand). Each
 size's `mounts` lists what it is sold with, default first: A5/A4 both, A3/A2 wall only. The backend enforces the same
 list (`MOUNTS_FOR` in its `db/schema.ts`): change both together.
-Thickness is `thick` (cm) in `SIZES`: A5/A4 0.7, A3 0.95, A2 1.15; the showcase and the specs panel (`panelsFor`) use it.
+Direction (`SHAPES`: `tall` "Босоо" | `wide` "Хэвтээ") is the customer's choice on the product page ("Байрлал"), starting as the picture lies;
+a mouse pad is always `wide`. Turned against its picture, a print becomes the size's plain sheet and the picture is cropped to fill it:
+`crop` (0–100, set with `components/CropPicker.tsx`) says which part is kept, like CSS `object-position` (`cropStyle`). The showcase, cart
+thumbnails and order pages all show that part, and the admin's order page says which px to print (`cropNote`). Cart lines and orders carry both.
+Thickness is `thick` (cm) in `SIZES`: A5/A4 0.7, A3 0.95, A2 1.15; the specs panel (`panelsFor`) shows it. The showcase draws metal at half
+of it (`PLATE_THINNING` in `Showcase.tsx`, the owner's choice), the mouse pad at its real thickness.
+In the showcase a print hangs almost flat on the wall (`WALL_GAP` 1 mm): a wider gap makes it look thicker than it is.
 The About page's price cards (`TIERS` in `src/data/content.js`) are built from `SIZES`; only their descriptions are there.
 Their buttons open `/prints?size=<k>` (`printsInSizeUrl`): the list names the size and every print opens in it.
 A new size needs: `SIZES`, `TIER_COPY`, the backend's `PRINT_SIZES` + `PRICES`, and a migration for the `order_items` size CHECK.
@@ -130,6 +137,8 @@ A new size needs: `SIZES`, `TIER_COPY`, the backend's `PRINT_SIZES` + `PRICES`, 
 - `/orders/:id` (`pages/Order.tsx`): one of the customer's orders; `/account` lists them (`components/MyOrders.tsx`).
 - Own photos (only on `/prints/custom`; print pages have no upload box): checked in the browser (`lib/image-check.ts`), uploaded
   when added to the cart (`POST /api/uploads`, needs sign-in; asked inline), once per chosen file.
+  A customer keeps at most 20; `/account` (`components/MyPhotos.tsx`) shows them all with the count and deletes them
+  (also from the cart, `removeUploadLines`). AI images have their own list there and don't count.
 - `src/shop/data/orders.ts`: API calls, Zod shapes, status/delivery labels, Mongolian error messages.
 - `lib/dates.ts` `formatDate`: browsers have no Mongolian date data, so dates are written out by hand.
 - Payment: QPay. After checkout the order page opens on `components/PaymentPanel.tsx` (shown while `paidAt` is null

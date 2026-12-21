@@ -9,7 +9,7 @@ import ShopFooter from '../components/ShopFooter';
 import ShopHeader from '../components/ShopHeader';
 import { mountLabel, productUrl, ROUTES } from '../data/content';
 import { DELIVERY_LABELS, getMyOrder, orderErrorMessage, STATUS_LABELS, type Order as OrderData } from '../data/orders';
-import { choiceText, hasMount, money, sizeText } from '../data/sizes';
+import { choiceText, cropStyle, hasMount, money, sizeText } from '../data/sizes';
 import { useTitle } from '../hooks';
 import { formatDate } from '../../lib/dates';
 
@@ -104,12 +104,12 @@ export default function Order() {
                 <ul className="co-lines">
                   {order.items.map((i) => (
                     <li key={i.id}>
-                      <span className="co-thumb brushed"><img src={i.image.url} alt="" /></span>
+                      <span className={'co-thumb brushed' + (i.orientation === 'wide' ? ' wide' : '')}><img src={i.image.url} alt="" style={cropStyle(i.crop)} /></span>
                       <div className="co-line-copy">
                         {i.productSlug
                           ? <Link className="t" to={productUrl({ id: i.productSlug, size: i.size })}>{i.name}</Link>
                           : <span className="t">{i.name}</span>}
-                        <span className="d">{sizeText({ size: i.size, wide: i.image.width > i.image.height })}{hasMount(i.size) && <> · {mountLabel(i.mount)}</>}</span>
+                        <span className="d">{sizeText({ size: i.size, wide: i.orientation === 'wide' })}{hasMount(i.size) && <> · {mountLabel(i.mount)}</>}</span>
                         <span className="d">{money(i.unitPrice)} × {i.quantity}</span>
                       </div>
                       <div className="co-line-side"><b>{money(i.lineTotal)}</b></div>

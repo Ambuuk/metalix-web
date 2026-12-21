@@ -3,12 +3,26 @@ import { Link, useParams } from 'react-router';
 import { formatDate } from '../lib/dates';
 import OrderSummary from '../shop/components/OrderSummary';
 import { CONTACT, mountLabel, productUrl, ROUTES } from '../shop/data/content';
-import { DELIVERY_LABELS, ORDER_STATUSES, STATUS_LABELS, type OrderStatus } from '../shop/data/orders';
-import { choiceText, hasMount, money, sizeText } from '../shop/data/sizes';
+import { DELIVERY_LABELS, ORDER_STATUSES, STATUS_LABELS, type OrderItem, type OrderStatus } from '../shop/data/orders';
+import { choiceText, cropStyle, findSize, hasMount, money, sizeText } from '../shop/data/sizes';
 import { useTitle } from '../shop/hooks';
 import { adminApi, type AdminOrder } from './api';
 import { adminErrorMessage } from './messages';
 
+/**
+ * For whoever prints a metal print ordered against its picture's own direction: which px of the picture to keep.
+ * Null when the picture is printed whole.
+ */
+function cropNote({ size, orientation, crop, image: { width: w, height: h } }: OrderItem) {
+  const wide = orientation === 'wide';
+  if (!hasMount(size) || wide === w > h) return null;
+  const { short, long } = findSize(size)!;
+  const kept = Math.round(((wide ? w : h) * short) / long);
+  const start = Math.round((((wide ? h : w) - kept) * crop) / 100);
+  return wide
+    ? `Хэвтээ болгож тайрна: дээрээс ${start} px хасаад ${w} × ${kept} px хэсгийг хэвлэнэ`
+    : `Босоо болгож тайрна: зүүн талаас ${start} px хасаад ${kept} × ${h} px хэсгийг хэвлэнэ`;
+}
 
 type State = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; order: AdminOrder };
 
@@ -123,14 +137,15 @@ export default function OrderDetail() {
             <ul className="co-lines adm-o-lines">
               {order.items.map((i) => (
                 <li key={i.id}>
-                  <a className="co-thumb adm-o-thumb" href={i.image.url} target="_blank" rel="noreferrer" title="Эх зургийг нээх">
-                    <img src={i.image.url} alt="" />
+                  <a className={'co-thumb adm-o-thumb' + (i.orientation === 'wide' ? ' wide' : '')} href={i.image.url} target="_blank" rel="noreferrer" title="Эх зургийг нээх">
+                    <img src={i.image.url} alt="" style={cropStyle(i.crop)} />
                   </a>
                   <div className="co-line-copy">
                     {i.productSlug
                       ? <Link className="t" to={productUrl({ id: i.productSlug })}>{i.name}</Link>
                       : <span className="t">{i.name}</span>}
-                    <span className="d">{sizeText({ size: i.size, wide: i.image.width > i.image.height })}{hasMount(i.size) && <> · {mountLabel(i.mount)}</>}</span>
+                    <span className="d">{sizeText({ size: i.size, wide: i.orientation === 'wide' })}{hasMount(i.size) && <> · {mountLabel(i.mount)}</>}</span>
+                    {cropNote(i) && <span className="d adm-turned">{cropNote(i)}</span>}
                     <span className="d">{i.image.width}×{i.image.height}px · {money(i.unitPrice)} × {i.quantity}</span>
                     <a className="adm-link" href={i.image.url} target="_blank" rel="noreferrer">Эх зургийг бүтэн хэмжээгээр нээх</a>
                   </div>

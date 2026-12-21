@@ -258,6 +258,7 @@ html { scroll-behavior: auto; }
 .cart-lines { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; padding: 0 24px; }
 .cart-lines li { display: flex; gap: 16px; padding: 20px 0; border-bottom: 1px solid var(--line); }
 .cart-thumb { flex: 0 0 72px; height: 97px; border-radius: 4px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3); }
+.cart-thumb.wide { height: 52px; }
 .cart-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cart-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .cart-copy .t { display: flex; justify-content: space-between; gap: 12px; font-family: var(--font-display); font-size: 17px; font-weight: 500; line-height: 1.25; letter-spacing: 0.02em; text-transform: uppercase; }
@@ -420,6 +421,19 @@ html { scroll-behavior: auto; }
 .mount-opts .opt:disabled .t { opacity: 0.5; }
 .mount-opts .t { font-size: 15px; font-weight: 600; }
 .mount-opts .d { font-size: 12.5px; color: var(--silver-mut); }
+.way-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.way-opts .opt { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px; min-height: 56px; font-size: 15px; font-weight: 600; }
+.shop .way-opts .opt[aria-pressed="true"] { background: var(--ink-3); }
+.way-opts .plate { flex: none; width: 17px; height: 24px; border: 2px solid currentColor; border-radius: 3px; }
+.way-opts .plate.wide { width: 24px; height: 17px; }
+.crop { display: flex; align-items: center; gap: 18px; }
+.crop-picture { position: relative; flex: none; overflow: hidden; border-radius: 4px; }
+.crop-picture img { display: block; max-width: 150px; max-height: 150px; }
+.crop-frame { position: absolute; top: 0; left: 0; border: 2px solid var(--accent); box-shadow: 0 0 0 200px rgba(9,9,11,0.72); }
+.crop-control { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.crop-control .t { font-size: 15px; font-weight: 600; }
+.crop-control input { width: 100%; min-height: 36px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.crop-ends { display: flex; justify-content: space-between; font-size: 13px; color: var(--silver-mut); }
 .size-note { font-size: 13px; color: var(--silver-mut); }
 .size-opts .p { padding-top: 4px; font-family: var(--font-display); font-size: 17px; font-weight: 600; color: var(--accent); }
 
@@ -627,6 +641,7 @@ html { scroll-behavior: auto; }
 .co-lines li:first-child { padding-top: 0; }
 .co-lines li.gone .co-thumb, .co-lines li.gone .co-line-copy .t { opacity: 0.5; }
 .co-thumb { flex: 0 0 64px; height: 84px; border-radius: 4px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3); }
+.co-thumb.wide { height: 46px; }
 .co-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .co-line-copy { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .shop .co-line-copy .t { color: var(--silver-hi); font-weight: 600; overflow-wrap: anywhere; }
@@ -806,10 +821,16 @@ html { scroll-behavior: auto; }
 .ai-mine { display: flex; flex-direction: column; gap: 16px; }
 .account .ai-mine { width: 100%; margin-top: 24px; }
 .ai-mine-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px 14px; list-style: none; margin: 0; padding: 0; }
+@media (max-width: 560px) { .ai-mine-grid { grid-template-columns: 1fr 1fr; } }
 .ai-mine-grid li { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .ai-mine-pic { display: grid; place-items: center; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 8px; background: var(--ink-2); }
 .ai-mine-pic img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .ai-mine-grid .t { font-size: 14px; font-weight: 600; }
 .ai-mine-grid .d { font-size: 13px; color: var(--silver-mut); overflow-wrap: anywhere; }
 .ai-mine-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.photos-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.photos-count { font-variant-numeric: tabular-nums; color: var(--silver-mut); }
+.photos-count.full { color: #fca5a5; }
+.photos-meter { width: 100%; height: 8px; }
+.shop .photos-del { border-color: #7f1d1d; color: #fca5a5; }
 .shop .ai-mine-tools .shop-btn { height: 38px; padding: 0 12px; font-size: 11.5px; letter-spacing: 0.06em; }

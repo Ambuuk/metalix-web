@@ -13,6 +13,8 @@ const VIEWS: { k: ViewKey; label: string; icon: string }[] = [
 ];
 
 const FILL = 74; // % of the stage a face-on piece fills: FRONT_FILL in gallery/showcase.ts
+/** Metal is drawn at half its real thickness: true to scale it looked too thick on screen (the owner's choice). */
+const PLATE_THINNING = 0.2;
 const STAGE_RATIO = 4 / 5; // the stage's shape (`.viewer-stage` in shop.css)
 
 interface Size {
@@ -35,6 +37,8 @@ interface Props {
   mount: string;
   /** The picture's address; without one a sample picture is shown. */
   image?: string;
+  /** Which part of the picture shows when it is cropped: 0 (top or left end) … 100 (bottom or right end). */
+  crop?: number;
   /** Hold the piece face-on (while it zooms in from or out to a card). */
   flat?: boolean;
   /** The piece's view-transition-name while that zoom runs. */
@@ -46,7 +50,7 @@ interface Props {
  * is when seen face-on, stands in until the 3D scene is drawn, during the zoom from and to a card (it is what the
  * browser animates), and wherever WebGL is missing.
  */
-export default function Showcase({ ref, size, mount, image, flat = false, transitionName }: Props) {
+export default function Showcase({ ref, size, mount, image, crop = 50, flat = false, transitionName }: Props) {
   const reduced = useReducedMotion();
   const [view, setView] = useState<ViewKey | null>('room');
   const [spinning, setSpinning] = useState(false);
@@ -104,12 +108,13 @@ export default function Showcase({ ref, size, mount, image, flat = false, transi
       kind: pad ? 'pad' : 'plate',
       w: w / 100,
       h: h / 100,
-      t: size.thick / 100,
+      t: (size.thick / 100) * (pad ? 1 : PLATE_THINNING),
       image: src,
+      crop,
       mount,
       labels: wide ? { w: long, h: short } : { w: short, h: long },
     });
-  }, [scene, image, pad, w, h, size.thick, wide, long, short, mount]);
+  }, [scene, image, crop, pad, w, h, size.thick, wide, long, short, mount]);
 
   const goTo = (k: ViewKey) => {
     scene?.goTo(k);
@@ -156,7 +161,7 @@ export default function Showcase({ ref, size, mount, image, flat = false, transi
           style={{ ...box, viewTransitionName: transitionName }}
           aria-hidden="true"
         >
-          {image ? <img src={image} alt="" draggable="false" /> : <PlateArt />}
+          {image ? <img src={image} alt="" draggable="false" style={{ objectPosition: `${crop}% ${crop}%` }} /> : <PlateArt />}
         </span>
 
         <span className="shop-tag viewer-badge"><CubeIcon /> Бодит хэмжээ</span>

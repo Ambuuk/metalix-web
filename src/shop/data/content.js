@@ -39,6 +39,7 @@ export const NAV = [
   { label: 'Үнийн мэдээлэл', to: ROUTES.pricing },
 ];
 
+/** Which way a picture or a print lies. `k` is what the cart and the API use. */
 export const SHAPES = [{ k: 'tall', label: 'Босоо' }, { k: 'wide', label: 'Хэвтээ' }];
 
 // "Order with your own picture": has a page like any print, but is not in the list.
@@ -54,6 +55,8 @@ export const MOUNTS = [
   { k: 'wall', label: 'Хананд тогтоох бэхэлгээ' },
   { k: 'stand', label: 'Ширээний тавиур' },
 ];
+/** @param {string} k */
+export const shapeLabel = (k) => SHAPES.find((s) => s.k === k)?.label ?? k;
 /** @param {string} k */
 export const mountLabel = (k) => MOUNTS.find((m) => m.k === k)?.label ?? k;
 

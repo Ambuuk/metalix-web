@@ -30,6 +30,10 @@ export const orderItemSchema = z.object({
   image: imageSchema,
   size: z.string(),
   mount: z.string(),
+  /** Which way it is printed; against the picture's own direction the picture is cropped to fill it. */
+  orientation: z.enum(['tall', 'wide']),
+  /** The part a cropped picture keeps: 0 = its top or left end, 100 = its bottom or right end. */
+  crop: z.number(),
   unitPrice: z.number(),
   quantity: z.number(),
   lineTotal: z.number(),
@@ -69,7 +73,15 @@ export type Payment = z.infer<typeof paymentSchema>;
 export const uploadSchema = z.object({ id: z.string(), url: z.string(), width: z.number(), height: z.number() });
 export type Upload = z.infer<typeof uploadSchema>;
 
-type LineInput = { size: string; mount: string; quantity: number } & (
+/** `use`: why a photo can't be deleted, or null when it can. Photos of paid orders take none of the `max` places. */
+const myUploadsSchema = z.object({
+  uploads: z.array(uploadSchema.extend({ createdAt: z.string(), use: z.enum(['ordered', 'awaiting_payment']).nullable() })),
+  used: z.number(),
+  max: z.number(),
+});
+export type MyUploads = z.infer<typeof myUploadsSchema>;
+
+type LineInput = { size: string; mount: string; orientation?: 'tall' | 'wide'; crop?: number; quantity: number } & (
   | { kind: 'print'; slug: string }
   | { kind: 'custom'; uploadId: string }
 );
@@ -85,6 +97,11 @@ export type PlaceOrderInput = {
 export const uploadPhoto = async (file: File) =>
   (await api('/api/uploads', { method: 'POST', body: file, timeoutMs: 120_000, schema: z.object({ upload: uploadSchema }) }))
     .upload;
+
+/** The customer's own uploaded photos, newest first. AI images are listed by `listMyAiImages`. */
+export const listMyUploads = () => api('/api/uploads?limit=200', { schema: myUploadsSchema });
+
+export const deleteUpload = (id: string) => api(`/api/uploads/${id}`, { method: 'DELETE', schema: z.null() });
 
 export const placeOrder = async (input: PlaceOrderInput) =>
   (await api('/api/orders', { method: 'POST', body: input, schema: z.object({ order: orderSchema }) })).order;
@@ -110,7 +127,11 @@ const MESSAGES: Record<string, string> = {
   price_changed: 'Үнэ өөрчлөгдсөн байна. Шинэ дүнг шалгаад дахин илгээнэ үү.',
   items_unavailable: 'Сагсанд буй зарим зураг худалдаанаас гарсан байна. Тэдгээрийг хасаад дахин оролдоно уу.',
   upload_not_found: 'Таны оруулсан зураг олдсонгүй. Зургаа сагснаас хасаад дахин оруулна уу.',
+  too_many_requests: 'Хэт олон хүсэлт илгээлээ. Нэг минут хүлээгээд дахин оролдоно уу.',
   too_many_orders: 'Өнөөдөр хэт олон захиалга өгсөн байна. Маргааш дахин оролдоно уу.',
+  upload_limit: 'Та 20 зургийн хязгаарт хүрсэн байна. "Миний бүртгэл" хуудаснаас хуучин зургаа устгаад дахин оруулна уу.',
+  upload_in_use: 'Энэ зураг захиалга эсвэл AI зураг бүтээхэд ашиглагдаж байгаа тул устгах боломжгүй.',
+  storage_unavailable: 'Зургийг устгаж чадсангүй. Дахин оролдоно уу.',
   too_many_uploads: 'Өнөөдөр хэт олон зураг оруулсан байна. Маргааш дахин оролдоно уу.',
   unsupported_image: 'Зөвхөн JPEG, PNG, WebP зураг оруулна уу.',
   image_dimensions: 'Зургийн хэмжээ тохирохгүй байна (богино тал дор хаяж 200px).',

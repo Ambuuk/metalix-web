@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { lineView, MAX_QTY, removeLine, setLineQty, useCart } from '../cart';
 import { mountLabel, ROUTES } from '../data/content';
 import { usePrints } from '../data/products';
-import { hasMount, money, priceOf, sizeText } from '../data/sizes';
+import { cropStyle, hasMount, money, priceOf, sizeText } from '../data/sizes';
 import { CloseIcon, TrashIcon } from '../icons';
 
 export default function CartDrawer({ ref }) {
@@ -34,10 +34,10 @@ export default function CartDrawer({ ref }) {
           <>
             <ul className="cart-lines">
               {lines.map((l) => {
-                const { thumb, wide, gone } = lineView(l, find, status);
+                const { thumb, crop, wide, gone } = lineView(l, find, status);
                 return (
                   <li key={l.key}>
-                    <span className="cart-thumb brushed">{thumb && <img src={thumb} alt="" />}</span>
+                    <span className={'cart-thumb brushed' + (wide ? ' wide' : '')}>{thumb && <img src={thumb} alt="" style={cropStyle(crop)} />}</span>
                     <div className="cart-copy">
                       <span className="t">{l.name}<b>{money(priceOf(l) * l.qty)}</b></span>
                       <span className="d">{sizeText({ size: l.size, wide })}</span>

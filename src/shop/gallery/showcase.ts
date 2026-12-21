@@ -22,9 +22,11 @@ export interface ShowItem {
   /** Real width and height, in metres. */
   w: number;
   h: number;
-  /** Real thickness, in metres. */
+  /** Thickness as drawn, in metres. */
   t: number;
   image: string;
+  /** Which part of the picture shows when it doesn't fit the shape: 0 = top or left end, 100 = bottom or right end. */
+  crop: number;
   /** A MOUNTS key; 'stand' puts the print on the console, in a wooden stand. */
   mount: string;
   /** Written on the measuring lines. */
@@ -50,7 +52,7 @@ const HALF = Math.tan((FOV * Math.PI) / 360);
 export const FRONT_FILL = 0.74;
 
 const RAD = Math.PI / 180;
-const WALL_GAP = 0.018; // a print floats this far off the wall
+const WALL_GAP = 0.001; // a print hangs almost flat on the wall: a wider gap reads as a thicker print
 const HANG_Y = 1.27; // height of a hanging print's middle
 const STAND_TILT = 9; // degrees a print on a stand leans back
 const STAND = { height: 0.028, depth: 0.07, slot: 0.01 }; // the wooden block, and how deep the print sits in it
@@ -83,13 +85,15 @@ function outline(w: number, h: number, r: number) {
   return s;
 }
 
-/** The printed side. The picture covers it like CSS `object-fit: cover`; `ratio` is the picture's width / height. */
-function face(shape: Shape, w: number, h: number, ratio: number) {
+/** The printed side. The picture covers it like CSS `object-fit: cover` with `object-position: <crop>%`; `ratio` is the picture's width / height. */
+function face(shape: Shape, w: number, h: number, ratio: number, crop: number) {
   const geometry = new ShapeGeometry(shape, 10);
   const position = geometry.getAttribute('position');
   const uv = geometry.getAttribute('uv');
   const [su, sv] = ratio > w / h ? [w / h / ratio, 1] : [1, ratio / (w / h)];
-  for (let i = 0; i < position.count; i++) uv.setXY(i, 0.5 + (position.getX(i) / w) * su, 0.5 + (position.getY(i) / h) * sv);
+  const off = crop / 100 - 0.5;
+  const [cu, cv] = [0.5 + (1 - su) * off, 0.5 - (1 - sv) * off]; // v runs upwards
+  for (let i = 0; i < position.count; i++) uv.setXY(i, cu + (position.getX(i) / w) * su, cv + (position.getY(i) / h) * sv);
   return geometry;
 }
 
@@ -356,7 +360,7 @@ export function createShowcase({ stage, ruler, reduced, onReady, onFail, onMove 
     const metal = { roughness: 0.38, metalness: 0.9, envMapIntensity: 1 };
     add(slab, pad ? new MeshStandardMaterial({ color: '#161617', roughness: 0.95, envMapIntensity: 0.3 }) : new MeshStandardMaterial({ color: '#c9cbcf', ...metal }), -t).castShadow = true;
     // The picture keeps its exact colours: it takes no part in the room's lighting…
-    add(face(shape, w, h, picture.width / picture.height), new MeshBasicMaterial({ map, toneMapped: false }), 0.0002);
+    add(face(shape, w, h, picture.width / picture.height, next.crop), new MeshBasicMaterial({ map, toneMapped: false }), 0.0002);
     if (pad) {
       add(new ShapeGeometry(shape, 10), new MeshBasicMaterial({ map: textures.weave, transparent: true, depthWrite: false, toneMapped: false }), 0.0004);
       add(new ShapeGeometry(shape, 10), new ShadowMaterial({ opacity: 0.42, depthWrite: false }), 0.0006).receiveShadow = true;
@@ -367,8 +371,8 @@ export function createShowcase({ stage, ruler, reduced, onReady, onFail, onMove 
       ? new MeshStandardMaterial({ map: textures.rubber, roughness: 0.9, envMapIntensity: 0.5 })
       : new MeshStandardMaterial({ map: textures.brushed, ...metal }), -t - 0.0003);
     underside.rotation.y = Math.PI;
-    if (!pad && next.mount === 'wall') { // the hidden hanger that holds it off the wall
-      const hanger = add(new BoxGeometry(w * 0.5, h * 0.3, WALL_GAP - 0.002), new MeshStandardMaterial({ color: '#3b3d42', roughness: 0.6 }), -t - WALL_GAP / 2);
+    if (!pad && next.mount === 'wall') { // the thin hidden hanger
+      const hanger = add(new BoxGeometry(w * 0.5, h * 0.3, WALL_GAP * 0.75), new MeshStandardMaterial({ color: '#3b3d42', roughness: 0.6 }), -t - WALL_GAP / 2);
       hanger.position.y = h * 0.12;
     }
 
