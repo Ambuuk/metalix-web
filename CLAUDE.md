@@ -28,6 +28,8 @@ The repo only partly matches the target stack. Do not migrate existing code unle
   `https://preview-metalix-web.ambuuk.workers.dev` without changing the live site; `npm run deploy` replaces the live site
   (ask the user first). Builds take their settings from `.env.production` (live backend), `npm run dev` from `.env.local`.
   `vercel.json` is a leftover.
+  A push to `main` on GitHub also builds the site on Cloudflare, with npm 10.9.2. `@emnapi/core` and `@emnapi/runtime` are in
+  `devDependencies` only for that: npm 11 leaves them out of the lock file otherwise, and npm 10's `npm ci` then fails. Keep them.
   `public/_headers` sets the security headers for every page (no framing, HSTS, nosniff); Cloudflare applies them.
 - The cart is client-side (`src/shop/cart.js`, localStorage `metalix-cart-4`; lines are `kind: 'print'` (slug) or
   `'custom'` (an uploaded photo's `uploadId` + image); `mount` is a `MOUNTS` key). Copy and fixed options are hard-coded
